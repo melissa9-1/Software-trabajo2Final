@@ -42,14 +42,19 @@ final class StorePartidoRequest extends Request
         if ($localTeamId === $visitorTeamId) {
             throw new ValidationException('Selecciona dos equipos distintos.');
         }
-
-        $team = $this->pdo->prepare('SELECT COUNT(*) FROM equipos WHERE id IN (:local, :visitor)');
-        $team->execute(['local' => $localTeamId, 'visitor' => $visitorTeamId]);
-        if ((int) $team->fetchColumn() !== 2) {
+        if (!$this->teamsExist($localTeamId, $visitorTeamId)) {
             throw new ValidationException('Los dos equipos seleccionados deben existir.');
         }
 
         return [$localTeamId, $visitorTeamId];
+    }
+
+    private function teamsExist(int $localTeamId, int $visitorTeamId): bool
+    {
+        $team = $this->pdo->prepare('SELECT COUNT(*) FROM equipos WHERE id IN (:local, :visitor)');
+        $team->execute(['local' => $localTeamId, 'visitor' => $visitorTeamId]);
+
+        return (int) $team->fetchColumn() === 2;
     }
 
     private function validatedPlayedOn(): string
@@ -60,16 +65,21 @@ final class StorePartidoRequest extends Request
         }
         $playedOn = trim($playedOn);
 
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $playedOn);
-        $dateErrors = \DateTimeImmutable::getLastErrors();
-        $hasDateErrors = $dateErrors !== false
-            && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0);
-
-        if ($date === false || $hasDateErrors || $date->format('Y-m-d') !== $playedOn) {
+        if (!$this->isStrictDate($playedOn)) {
             throw new ValidationException('La fecha del partido no es válida.');
         }
 
         return $playedOn;
+    }
+
+    private function isStrictDate(string $value): bool
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $dateErrors = \DateTimeImmutable::getLastErrors();
+        $hasDateErrors = $dateErrors !== false
+            && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0);
+
+        return $date !== false && !$hasDateErrors && $date->format('Y-m-d') === $value;
     }
 
     private function validatedPlayedAt(): string
