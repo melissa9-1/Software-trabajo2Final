@@ -9,17 +9,7 @@ final class Partido extends Model
     public function all(): array
     {
         return $this->fetchAll(
-            'SELECT m.id, m.equipo_local_id AS local_team_id,
-                    m.equipo_visitante_id AS visitor_team_id,
-                    m.puntos_local AS local_score, m.puntos_visitante AS visitor_score,
-                    m.fecha_juego AS played_on, m.hora_juego AS played_at,
-                    m.sede AS venue, m.jugado AS played,
-                    home.nombre AS local_name, home.ciudad AS local_city,
-                    away.nombre AS visitor_name, away.ciudad AS visitor_city
-             FROM partidos m
-             JOIN equipos home ON home.id = m.equipo_local_id
-             JOIN equipos away ON away.id = m.equipo_visitante_id
-             ORDER BY m.fecha_juego DESC, m.id DESC'
+            $this->selectMatches() . ' ORDER BY m.fecha_juego DESC, m.id DESC'
         );
     }
 
@@ -27,37 +17,15 @@ final class Partido extends Model
     {
         $limit = max(1, min(100, $limit));
         return $this->fetchAll(
-            'SELECT m.id, m.equipo_local_id AS local_team_id,
-                    m.equipo_visitante_id AS visitor_team_id,
-                    m.puntos_local AS local_score, m.puntos_visitante AS visitor_score,
-                    m.fecha_juego AS played_on, m.hora_juego AS played_at,
-                    m.sede AS venue, m.jugado AS played,
-                    home.nombre AS local_name, home.ciudad AS local_city,
-                    away.nombre AS visitor_name, away.ciudad AS visitor_city
-             FROM partidos m
-             JOIN equipos home ON home.id = m.equipo_local_id
-             JOIN equipos away ON away.id = m.equipo_visitante_id
-             WHERE m.jugado = 1
-             ORDER BY m.fecha_juego DESC, m.id DESC
-             LIMIT ' . $limit
+            $this->selectMatches()
+            . ' WHERE m.jugado = 1 ORDER BY m.fecha_juego DESC, m.id DESC LIMIT ' . $limit
         );
     }
 
     public function completed(): array
     {
         return $this->fetchAll(
-            'SELECT m.id, m.equipo_local_id AS local_team_id,
-                    m.equipo_visitante_id AS visitor_team_id,
-                    m.puntos_local AS local_score, m.puntos_visitante AS visitor_score,
-                    m.fecha_juego AS played_on, m.hora_juego AS played_at,
-                    m.sede AS venue, m.jugado AS played,
-                    home.nombre AS local_name, home.ciudad AS local_city,
-                    away.nombre AS visitor_name, away.ciudad AS visitor_city
-             FROM partidos m
-             JOIN equipos home ON home.id = m.equipo_local_id
-             JOIN equipos away ON away.id = m.equipo_visitante_id
-             WHERE m.jugado = 1
-             ORDER BY m.fecha_juego DESC, m.id DESC'
+            $this->selectMatches() . ' WHERE m.jugado = 1 ORDER BY m.fecha_juego DESC, m.id DESC'
         );
     }
 
@@ -128,5 +96,19 @@ final class Partido extends Model
     public function delete(int $id): void
     {
         $this->run('DELETE FROM partidos WHERE id = :id', ['id' => $id]);
+    }
+
+    private function selectMatches(): string
+    {
+        return 'SELECT m.id, m.equipo_local_id AS local_team_id,
+                    m.equipo_visitante_id AS visitor_team_id,
+                    m.puntos_local AS local_score, m.puntos_visitante AS visitor_score,
+                    m.fecha_juego AS played_on, m.hora_juego AS played_at,
+                    m.sede AS venue, m.jugado AS played,
+                    home.nombre AS local_name, home.ciudad AS local_city,
+                    away.nombre AS visitor_name, away.ciudad AS visitor_city
+             FROM partidos m
+             JOIN equipos home ON home.id = m.equipo_local_id
+             JOIN equipos away ON away.id = m.equipo_visitante_id';
     }
 }
