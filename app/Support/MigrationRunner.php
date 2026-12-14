@@ -11,6 +11,22 @@ final class MigrationRunner
 {
     public static function run(PDO $pdo, string $directory): void
     {
+        self::createMigrationsTable($pdo);
+
+        foreach (self::migrationFiles($directory) as $file) {
+            $name = basename($file);
+            if (self::alreadyRan($pdo, $name)) {
+                continue;
+            }
+
+            $migration = self::loadMigration($file, $name);
+            $migration($pdo);
+            self::recordMigration($pdo, $name);
+        }
+    }
+
+    private static function createMigrationsTable(PDO $pdo): void
+    {
         $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
         if ($driver === 'mysql') {
             $pdo->exec(
@@ -31,29 +47,41 @@ final class MigrationRunner
         } else {
             throw new RuntimeException("El controlador PDO {$driver} no está soportado.");
         }
+    }
 
+    private static function migrationFiles(string $directory): array
+    {
         $files = glob($directory . DIRECTORY_SEPARATOR . '*.php');
         if ($files === false) {
             throw new RuntimeException('No se pudo leer el directorio de migraciones.');
         }
 
         sort($files, SORT_STRING);
-        foreach ($files as $file) {
-            $name = basename($file);
-            $check = $pdo->prepare('SELECT 1 FROM migrations WHERE migration = :migration LIMIT 1');
-            $check->execute(['migration' => $name]);
-            if ($check->fetchColumn()) {
-                continue;
-            }
 
-            $migration = require $file;
-            if (!is_callable($migration)) {
-                throw new RuntimeException("La migración {$name} no devuelve una función ejecutable.");
-            }
+        return $files;
+    }
 
-            $migration($pdo);
-            $record = $pdo->prepare('INSERT INTO migrations (migration) VALUES (:migration)');
-            $record->execute(['migration' => $name]);
+    private static function alreadyRan(PDO $pdo, string $name): bool
+    {
+        $check = $pdo->prepare('SELECT 1 FROM migrations WHERE migration = :migration LIMIT 1');
+        $check->execute(['migration' => $name]);
+
+        return (bool) $check->fetchColumn();
+    }
+
+    private static function loadMigration(string $file, string $name): callable
+    {
+        $migration = require $file;
+        if (!is_callable($migration)) {
+            throw new RuntimeException("La migración {$name} no devuelve una función ejecutable.");
         }
+
+        return $migration;
+    }
+
+    private static function recordMigration(PDO $pdo, string $name): void
+    {
+        $record = $pdo->prepare('INSERT INTO migrations (migration) VALUES (:migration)');
+        $record->execute(['migration' => $name]);
     }
 }
