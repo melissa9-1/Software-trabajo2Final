@@ -9,6 +9,8 @@ final class Jugador extends Model
     public function all(?int $teamId = null): array
     {
         $filter = $teamId === null ? '' : 'WHERE p.equipo_id = :team_id';
+        $parameters = $teamId === null ? [] : ['team_id' => $teamId];
+
         return $this->fetchAll(
             "SELECT p.id, p.equipo_id AS team_id, p.nombre AS name,
                     p.posicion AS position, p.numero AS number,
@@ -18,7 +20,7 @@ final class Jugador extends Model
              JOIN equipos t ON t.id = p.equipo_id
              {$filter}
              ORDER BY t.nombre ASC, p.numero ASC, p.nombre ASC",
-            $teamId === null ? [] : ['team_id' => $teamId]
+            $parameters
         );
     }
 
@@ -49,14 +51,29 @@ final class Jugador extends Model
     {
         $values = compact('teamId', 'name', 'position', 'number', 'height', 'birthDate');
         if ($id === null) {
-            $this->run(
-                'INSERT INTO jugadores (equipo_id, nombre, posicion, numero, estatura, fecha_nacimiento)
-                 VALUES (:teamId, :name, :position, :number, :height, :birthDate)',
-                $values
-            );
+            $this->insertJugador($values);
             return;
         }
 
+        $this->updateJugador($id, $values);
+    }
+
+    public function delete(int $id): void
+    {
+        $this->run('DELETE FROM jugadores WHERE id = :id', ['id' => $id]);
+    }
+
+    private function insertJugador(array $values): void
+    {
+        $this->run(
+            'INSERT INTO jugadores (equipo_id, nombre, posicion, numero, estatura, fecha_nacimiento)
+             VALUES (:teamId, :name, :position, :number, :height, :birthDate)',
+            $values
+        );
+    }
+
+    private function updateJugador(int $id, array $values): void
+    {
         $values['id'] = $id;
         $this->run(
             'UPDATE jugadores
@@ -65,10 +82,5 @@ final class Jugador extends Model
              WHERE id = :id',
             $values
         );
-    }
-
-    public function delete(int $id): void
-    {
-        $this->run('DELETE FROM jugadores WHERE id = :id', ['id' => $id]);
     }
 }
