@@ -10,59 +10,59 @@ final class StoreEquipoRequest extends Request
 {
     public function validated(): array
     {
-        $name = $this->requiredText('name', 'El nombre del equipo', 150);
-        $city = $this->requiredText('city', 'La ciudad', 150);
-        $id = ($this->input['id'] ?? '') === '' ? null : $this->integer('id', 'El equipo', 1);
-        $coach = $this->optionalText('coach', 'El entrenador', 150);
-        $logoUrl = $this->optionalUrl('logo_url', 'El logo');
-        $foundedYear = $this->optionalFoundedYear();
+        $teamName = $this->requiredText('name', 'El nombre del equipo', 150);
+        $teamCity = $this->requiredText('city', 'La ciudad', 150);
+        $teamId = ($this->inputData['id'] ?? '') === '' ? null : $this->integer('id', 'El equipo', 1);
+        $teamCoach = $this->optionalText('coach', 'El entrenador', 150);
+        $teamLogoUrl = $this->optionalUrl('logo_url', 'El logo');
+        $teamFoundedYear = $this->optionalFoundedYear();
 
-        return compact('id', 'name', 'city', 'logoUrl', 'coach', 'foundedYear');
+        return compact('teamId', 'teamName', 'teamCity', 'teamLogoUrl', 'teamCoach', 'teamFoundedYear');
     }
 
-    private function optionalText(string $key, string $label, int $maxLength): ?string
+    private function optionalText(string $inputKey, string $fieldLabel, int $maxLength): ?string
     {
-        $rawValue = $this->input[$key] ?? '';
-        if (!is_string($rawValue)) {
-            throw new ValidationException("{$label} debe ser texto válido.");
+        $rawInputValue = $this->inputData[$inputKey] ?? '';
+        if (!is_string($rawInputValue)) {
+            throw new ValidationException("{$fieldLabel} debe ser texto válido.");
         }
 
-        $value = trim($rawValue);
-        $length = preg_match_all('/./us', $value);
-        if ($length === false || $length > $maxLength) {
-            throw new ValidationException("{$label} no puede superar {$maxLength} caracteres.");
+        $trimmedValue = trim($rawInputValue);
+        $characterCount = preg_match_all('/./us', $trimmedValue);
+        if ($characterCount === false || $characterCount > $maxLength) {
+            throw new ValidationException("{$fieldLabel} no puede superar {$maxLength} caracteres.");
         }
 
-        return $value === '' ? null : $value;
+        return $trimmedValue === '' ? null : $trimmedValue;
     }
 
-    private function optionalUrl(string $key, string $label): ?string
+    private function optionalUrl(string $inputKey, string $fieldLabel): ?string
     {
-        $value = $this->optionalText($key, $label, 2048);
-        if ($value === null) {
+        $urlText = $this->optionalText($inputKey, $fieldLabel, 2048);
+        if ($urlText === null) {
             return null;
         }
 
-        $scheme = parse_url($value, PHP_URL_SCHEME);
-        if (filter_var($value, FILTER_VALIDATE_URL) === false || !in_array(strtolower((string) $scheme), ['http', 'https'], true)) {
-            throw new ValidationException("{$label} debe ser una URL válida que comience con http:// o https://.");
+        $urlScheme = parse_url($urlText, PHP_URL_SCHEME);
+        if (filter_var($urlText, FILTER_VALIDATE_URL) === false || !in_array(strtolower((string) $urlScheme), ['http', 'https'], true)) {
+            throw new ValidationException("{$fieldLabel} debe ser una URL válida que comience con http:// o https://.");
         }
 
-        return $value;
+        return $urlText;
     }
 
     private function optionalFoundedYear(): ?int
     {
-        $value = $this->input['founded_year'] ?? '';
-        if (!is_string($value) || trim($value) === '') {
+        $yearString = $this->inputData['founded_year'] ?? '';
+        if (!is_string($yearString) || trim($yearString) === '') {
             return null;
         }
 
-        $year = filter_var($value, FILTER_VALIDATE_INT);
-        if ($year === false || $year < 1800 || $year > (int) date('Y')) {
+        $yearValue = filter_var($yearString, FILTER_VALIDATE_INT);
+        if ($yearValue === false || $yearValue < 1800 || $yearValue > (int) date('Y')) {
             throw new ValidationException('El año de fundación debe estar entre 1800 y el año actual.');
         }
 
-        return $year;
+        return $yearValue;
     }
 }
