@@ -9,31 +9,31 @@ use PDO;
 
 abstract class Request
 {
-    public function __construct(protected array $input, protected PDO $pdo)
+    public function __construct(protected array $inputData, protected PDO $pdo)
     {
     }
 
-    protected function requiredText(string $key, string $label, int $maxLength = 255): string
+    protected function requiredText(string $inputKey, string $fieldLabel, int $maxLength = 255): string
     {
-        $rawValue = $this->input[$key] ?? null;
-        if (!is_string($rawValue)) {
-            throw new ValidationException("{$label} debe ser texto válido.");
+        $rawInputValue = $this->inputData[$inputKey] ?? null;
+        if (!is_string($rawInputValue)) {
+            throw new ValidationException("{$fieldLabel} debe ser texto válido.");
         }
 
-        $value = trim($rawValue);
-        $length = preg_match_all('/./us', $value);
-        if ($value === '' || $length === false || $length > $maxLength) {
-            throw new ValidationException("{$label} es obligatorio y no puede superar {$maxLength} caracteres.");
+        $trimmedValue = trim($rawInputValue);
+        $characterCount = preg_match_all('/./us', $trimmedValue);
+        if ($trimmedValue === '' || $characterCount === false || $characterCount > $maxLength) {
+            throw new ValidationException("{$fieldLabel} es obligatorio y no puede superar {$maxLength} caracteres.");
         }
-        return $value;
+        return $trimmedValue;
     }
 
-    protected function integer(string $key, string $label, int $minimum = 0): int
+    protected function integer(string $inputKey, string $fieldLabel, int $minimum = 0): int
     {
-        $value = filter_var($this->input[$key] ?? null, FILTER_VALIDATE_INT);
-        if ($value === false || $value < $minimum) {
-            throw new ValidationException("{$label} debe ser un número igual o mayor que {$minimum}.");
+        $intValue = filter_var($this->inputData[$inputKey] ?? null, FILTER_VALIDATE_INT);
+        if ($intValue === false || $intValue < $minimum) {
+            throw new ValidationException("{$fieldLabel} debe ser un número igual o mayor que {$minimum}.");
         }
-        return $value;
+        return $intValue;
     }
 }
