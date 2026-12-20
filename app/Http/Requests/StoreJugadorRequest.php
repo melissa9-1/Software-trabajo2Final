@@ -11,32 +11,32 @@ final class StoreJugadorRequest extends Request
 {
     public function validated(): array
     {
-        $id = ($this->input['id'] ?? '') === '' ? null : $this->integer('id', 'El jugador', 1);
-        $teamId = $this->integer('team_id', 'El equipo', 1);
-        $team = $this->pdo->prepare('SELECT 1 FROM equipos WHERE id = :id');
-        $team->execute(['id' => $teamId]);
-        if (!$team->fetchColumn()) {
+        $playerId = ($this->inputData['id'] ?? '') === '' ? null : $this->integer('id', 'El jugador', 1);
+        $selectedTeamId = $this->integer('team_id', 'El equipo', 1);
+        $teamCheck = $this->pdo->prepare('SELECT 1 FROM equipos WHERE id = :id');
+        $teamCheck->execute(['id' => $selectedTeamId]);
+        if (!$teamCheck->fetchColumn()) {
             throw new ValidationException('Selecciona un equipo existente.');
         }
 
-        $name = $this->requiredText('name', 'El nombre del jugador', 150);
-        $position = $this->requiredText('position', 'La posición', 80);
-        $number = $this->integer('number', 'El número de camiseta', 0);
-        $height = null;
-        if (($this->input['height'] ?? '') !== '') {
-            $heightInput = $this->input['height'];
+        $playerName = $this->requiredText('name', 'El nombre del jugador', 150);
+        $playerPosition = $this->requiredText('position', 'La posición', 80);
+        $playerNumber = $this->integer('number', 'El número de camiseta', 0);
+        $playerHeight = null;
+        if (($this->inputData['height'] ?? '') !== '') {
+            $heightInput = $this->inputData['height'];
             if (!is_string($heightInput) || !is_numeric($heightInput)) {
                 throw new ValidationException('La estatura debe ser un número válido en centímetros.');
             }
-            $height = (float) $heightInput;
-            if ($height < 50 || $height > 300) {
+            $playerHeight = (float) $heightInput;
+            if ($playerHeight < 50 || $playerHeight > 300) {
                 throw new ValidationException('La estatura debe estar entre 50 y 300 centímetros.');
             }
         }
 
-        $birthDate = null;
-        if (($this->input['birth_date'] ?? '') !== '') {
-            $birthDateInput = $this->input['birth_date'];
+        $playerBirthDate = null;
+        if (($this->inputData['birth_date'] ?? '') !== '') {
+            $birthDateInput = $this->inputData['birth_date'];
             $parsedBirthDate = is_string($birthDateInput)
                 ? DateTimeImmutable::createFromFormat('!Y-m-d', $birthDateInput)
                 : false;
@@ -47,9 +47,9 @@ final class StoreJugadorRequest extends Request
             ) {
                 throw new ValidationException('La fecha de nacimiento debe ser válida y no puede ser futura.');
             }
-            $birthDate = $birthDateInput;
+            $playerBirthDate = $birthDateInput;
         }
 
-        return compact('id', 'teamId', 'name', 'position', 'number', 'height', 'birthDate');
+        return compact('playerId', 'selectedTeamId', 'playerName', 'playerPosition', 'playerNumber', 'playerHeight', 'playerBirthDate');
     }
 }
