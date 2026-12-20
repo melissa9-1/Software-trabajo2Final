@@ -10,93 +10,93 @@ final class StorePartidoRequest extends Request
 {
     public function validated(): array
     {
-        [$localTeamId, $visitorTeamId] = $this->validatedTeamIds();
-        $playedOn = $this->validatedPlayedOn();
-        $playedAt = $this->validatedPlayedAt();
-        $venue = $this->requiredText('venue', 'El lugar del partido', 200);
-        $status = $this->validatedStatus();
+        [$homeTeamId, $awayTeamId] = $this->validatedTeamIds();
+        $matchDate = $this->validatedPlayedOn();
+        $matchTime = $this->validatedPlayedAt();
+        $matchVenue = $this->requiredText('venue', 'El lugar del partido', 200);
+        $matchStatus = $this->validatedStatus();
 
-        $played = $status === 'played' ? 1 : 0;
-        $localScore = 0;
-        $visitorScore = 0;
-        if ($played === 1) {
-            [$localScore, $visitorScore] = $this->validatedScores();
+        $isPlayed = $matchStatus === 'played' ? 1 : 0;
+        $homeScore = 0;
+        $awayScore = 0;
+        if ($isPlayed === 1) {
+            [$homeScore, $awayScore] = $this->validatedScores();
         }
 
         return compact(
-            'localTeamId',
-            'visitorTeamId',
-            'playedOn',
-            'playedAt',
-            'venue',
-            'played',
-            'localScore',
-            'visitorScore'
+            'homeTeamId',
+            'awayTeamId',
+            'matchDate',
+            'matchTime',
+            'matchVenue',
+            'isPlayed',
+            'homeScore',
+            'awayScore'
         );
     }
 
     private function validatedTeamIds(): array
     {
-        $localTeamId = $this->integer('local_team_id', 'El equipo local', 1);
-        $visitorTeamId = $this->integer('visitor_team_id', 'El equipo visitante', 1);
-        if ($localTeamId === $visitorTeamId) {
+        $homeTeamId = $this->integer('local_team_id', 'El equipo local', 1);
+        $awayTeamId = $this->integer('visitor_team_id', 'El equipo visitante', 1);
+        if ($homeTeamId === $awayTeamId) {
             throw new ValidationException('Selecciona dos equipos distintos.');
         }
 
-        $team = $this->pdo->prepare('SELECT COUNT(*) FROM equipos WHERE id IN (:local, :visitor)');
-        $team->execute(['local' => $localTeamId, 'visitor' => $visitorTeamId]);
-        if ((int) $team->fetchColumn() !== 2) {
+        $teamCheck = $this->pdo->prepare('SELECT COUNT(*) FROM equipos WHERE id IN (:local, :visitor)');
+        $teamCheck->execute(['local' => $homeTeamId, 'visitor' => $awayTeamId]);
+        if ((int) $teamCheck->fetchColumn() !== 2) {
             throw new ValidationException('Los dos equipos seleccionados deben existir.');
         }
 
-        return [$localTeamId, $visitorTeamId];
+        return [$homeTeamId, $awayTeamId];
     }
 
     private function validatedPlayedOn(): string
     {
-        $playedOn = $this->input['played_on'] ?? null;
-        if (!is_string($playedOn)) {
+        $matchDateInput = $this->inputData['played_on'] ?? null;
+        if (!is_string($matchDateInput)) {
             throw new ValidationException('La fecha del partido no es válida.');
         }
-        $playedOn = trim($playedOn);
+        $matchDateInput = trim($matchDateInput);
 
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $playedOn);
+        $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $matchDateInput);
         $dateErrors = \DateTimeImmutable::getLastErrors();
         $hasDateErrors = $dateErrors !== false
             && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0);
 
-        if ($date === false || $hasDateErrors || $date->format('Y-m-d') !== $playedOn) {
+        if ($parsedDate === false || $hasDateErrors || $parsedDate->format('Y-m-d') !== $matchDateInput) {
             throw new ValidationException('La fecha del partido no es válida.');
         }
 
-        return $playedOn;
+        return $matchDateInput;
     }
 
     private function validatedPlayedAt(): string
     {
-        $playedAt = $this->input['played_at'] ?? null;
-        if (!is_string($playedAt) || preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $playedAt) !== 1) {
+        $matchTimeInput = $this->inputData['played_at'] ?? null;
+        if (!is_string($matchTimeInput) || preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $matchTimeInput) !== 1) {
             throw new ValidationException('La hora del partido no es válida.');
         }
 
-        return $playedAt;
+        return $matchTimeInput;
     }
 
     private function validatedStatus(): string
     {
-        $status = $this->input['status'] ?? null;
-        if (!is_string($status) || !in_array($status, ['scheduled', 'played'], true)) {
+        $statusInput = $this->inputData['status'] ?? null;
+        if (!is_string($statusInput) || !in_array($statusInput, ['scheduled', 'played'], true)) {
             throw new ValidationException('Selecciona un estado válido para el partido.');
         }
 
-        return $status;
+        return $statusInput;
     }
 
     private function validatedScores(): array
     {
-        $localScore = $this->integer('local_score', 'El marcador local');
-        $visitorScore = $this->integer('visitor_score', 'El marcador visitante');
+        $homeScore = $this->integer('local_score', 'El marcador local');
+        $awayScore = $this->integer('visitor_score', 'El marcador visitante');
 
-        return [$localScore, $visitorScore];
+        return [$homeScore, $awayScore];
     }
 }
